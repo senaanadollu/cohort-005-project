@@ -33,6 +33,9 @@ The verdict is a summary of what you fixed:
     Anything you wanted to fail the change for that no standard covers.
     The retro reads this list.
 
+The workflow adds the findings you left to each section, from your structured
+output. They appear there once, not in your text.
+
 When the change shows in the UI, check the pull request's after-state in the
 browser, and screenshot what your own fixes change. Save each screenshot as a
 PNG in /tmp/evidence/ and reference it in the verdict by its absolute path,
