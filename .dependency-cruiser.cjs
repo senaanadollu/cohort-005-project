@@ -94,6 +94,14 @@ module.exports = {
       from: { path: "^app/routes/instructor\\.analytics\\.tsx$" },
       to: { path: ["^app/db/", "^node_modules/(drizzle-orm|better-sqlite3)/"] },
     },
+    {
+      name: "components-no-db",
+      comment:
+        "Components ship to the browser, where the database driver throws on load and stops the whole page hydrating. Pass data in as props from a loader. The schema (app/db/schema.ts) is browser-safe and stays importable.",
+      severity: "error",
+      from: { path: "^app/components/" },
+      to: { path: ["^app/db/index\\.ts$", "^node_modules/better-sqlite3/"] },
+    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },
