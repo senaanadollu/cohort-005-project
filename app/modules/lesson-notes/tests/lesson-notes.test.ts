@@ -19,6 +19,9 @@ describe("noteDraft", () => {
 
   it("cannot save whitespace only", () => {
     expect(noteDraft({ ...base, draft: "   \n" }).canSave).toBe(false);
+    expect(
+      noteDraft({ ...base, draft: "   \n", savedBody: "old" }).canSave
+    ).toBe(false);
   });
 
   it("is unsaved and saveable once the text differs from the saved note", () => {
