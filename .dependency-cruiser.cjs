@@ -102,11 +102,11 @@ module.exports = {
       to: { path: ["^app/db/", "^node_modules/(drizzle-orm|better-sqlite3)/"] },
     },
     {
-      name: "modules-no-components",
+      name: "server-code-no-components",
       comment:
-        "A module holds behaviour and runs on the server or in a test, so it may not import a UI component. Pass the module's data to the component from the route instead.",
+        "Server code (a module, or any .server file) holds behaviour and runs on the server or in a test, so it may not import a UI component. Pass its data to the component from the route instead.",
       severity: "error",
-      from: { path: `^${R}/` },
+      from: { path: [`^${R}/`, "\\.server\\.tsx?$"] },
       to: { path: "^app/components/" },
     },
     {
