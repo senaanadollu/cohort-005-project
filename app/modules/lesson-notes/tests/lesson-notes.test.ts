@@ -65,4 +65,30 @@ describe("noteDraft", () => {
     });
     expect(draft.status).toEqual({ kind: "saved" });
   });
+
+  it("is saved after the server trims the draft it was sent", () => {
+    const draft = noteDraft({ ...base, draft: "hi\n", savedBody: "hi" });
+    expect(draft.status).toEqual({ kind: "saved" });
+    expect(draft.canSave).toBe(false);
+  });
+
+  it("measures the length the server will check, without edge whitespace", () => {
+    const draft = noteDraft({
+      ...base,
+      draft: `${"a".repeat(MAX_NOTE_LENGTH)}   `,
+    });
+    expect(draft.length).toBe(MAX_NOTE_LENGTH);
+    expect(draft.tooLong).toBe(false);
+    expect(draft.canSave).toBe(true);
+  });
+
+  it("keeps the error from a failed save while the text is still unsaved", () => {
+    const draft = noteDraft({
+      ...base,
+      draft: "edited again",
+      savedBody: "old",
+      error: "Nope",
+    });
+    expect(draft.status).toEqual({ kind: "error", message: "Nope" });
+  });
 });

@@ -32,10 +32,13 @@ export function describeDraft({
   saving,
   error,
 }: NoteDraftInput): NoteDraft {
-  const length = draft.length;
+  // The save action trims before it checks and stores, so judge the draft
+  // the way the server will see it.
+  const body = draft.trim();
+  const length = body.length;
   const tooLong = length > MAX_NOTE_LENGTH;
-  const empty = draft.trim().length === 0;
-  const dirty = draft !== (savedBody ?? "");
+  const empty = length === 0;
+  const dirty = body !== (savedBody ?? "");
 
   return {
     length,
@@ -61,7 +64,8 @@ function statusOf({
 }): NoteDraftStatus {
   if (saving) return { kind: "saving" };
   if (tooLong) return { kind: "too-long" };
-  // A stale error stays only until the Student edits again.
+  // The error belongs to text that failed to save; once the text matches the
+  // saved note again, it no longer applies.
   if (error && dirty) return { kind: "error", message: error };
   if (dirty) return { kind: "unsaved" };
   if (savedBody !== null) return { kind: "saved" };
