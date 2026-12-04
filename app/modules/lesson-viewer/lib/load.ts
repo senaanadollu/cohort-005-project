@@ -12,6 +12,7 @@ import {
   getLessonById,
   getModuleById,
   lessonRef,
+  lessonIdOf,
   getUserById,
   flattenCourseLessons,
 } from "./course";
@@ -45,7 +46,7 @@ export async function loadLessonPage(
 
   const { course, person, enrolled, view, take, manage } = decisions;
   const currentUserId = person?.id ?? null;
-  const lessonId = Number(params.lessonId);
+  const lessonId = lessonIdOf(params);
 
   const courseWithDetails = getCourseWithDetails(course.id);
   const lesson = getLessonById(lessonId);

@@ -5,6 +5,8 @@ import {
 import { db } from "~/db";
 import { categories, courses, lessons, modules, users } from "~/db/schema";
 import { eq, or } from "drizzle-orm";
+import { z } from "zod";
+import { parseParams } from "~/lib/validation";
 
 export function getCourseWithDetails(id: number) {
   const course = db
@@ -61,6 +63,15 @@ export function getCourseWithDetails(id: number) {
       lessons: courseLessons.filter((l) => l.moduleId === mod.id),
     })),
   };
+}
+
+const lessonParamsSchema = z.object({
+  lessonId: z.coerce.number().int().positive(),
+});
+
+/** The route's lesson id as a number; call after the permission check. */
+export function lessonIdOf(params: { lessonId: string }) {
+  return parseParams(params, lessonParamsSchema).lessonId;
 }
 
 export function getLessonById(id: number) {

@@ -12,7 +12,7 @@ import { MAX_NOTE_LENGTH } from "~/lib/notes";
 import { db } from "~/db";
 import { data } from "react-router";
 import { z } from "zod";
-import { lessonRef, INTENT_CAPABILITY } from "./course";
+import { lessonRef, lessonIdOf, INTENT_CAPABILITY } from "./course";
 import { markLessonComplete } from "./progress";
 import { computeResult, getQuizById } from "./quiz";
 import { getCommentById } from "./thread";
@@ -88,7 +88,7 @@ export async function runLessonAction(
     ref
   );
   const currentUserId = person.id;
-  const lessonId = Number(params.lessonId);
+  const lessonId = lessonIdOf(params);
 
   if (
     intent === "create-comment" ||
