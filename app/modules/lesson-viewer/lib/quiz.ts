@@ -5,8 +5,9 @@ import {
   quizOptions,
   quizAttempts,
   quizAnswers,
+  QuestionType,
 } from "~/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 export function getQuizByLessonId(lessonId: number) {
   return db.select().from(quizzes).where(eq(quizzes.lessonId, lessonId)).get();
@@ -27,14 +28,24 @@ export function getQuizWithQuestions(quizId: number) {
     .orderBy(quizQuestions.position)
     .all();
 
-  const questionsWithOptions = questions.map((question) => {
-    const options = db
-      .select()
-      .from(quizOptions)
-      .where(eq(quizOptions.questionId, question.id))
-      .all();
-    return { ...question, options };
-  });
+  const options =
+    questions.length === 0
+      ? []
+      : db
+          .select()
+          .from(quizOptions)
+          .where(
+            inArray(
+              quizOptions.questionId,
+              questions.map((question) => question.id)
+            )
+          )
+          .orderBy(quizOptions.id)
+          .all();
+  const questionsWithOptions = questions.map((question) => ({
+    ...question,
+    options: options.filter((option) => option.questionId === question.id),
+  }));
 
   return { ...quiz, questions: questionsWithOptions };
 }
@@ -85,6 +96,24 @@ export function computeResult(
       .orderBy(quizQuestions.position)
       .all();
 
+    const correctOptions =
+      questions.length === 0
+        ? []
+        : db
+            .select()
+            .from(quizOptions)
+            .where(
+              and(
+                inArray(
+                  quizOptions.questionId,
+                  questions.map((q) => q.id)
+                ),
+                eq(quizOptions.isCorrect, true)
+              )
+            )
+            .orderBy(quizOptions.id)
+            .all();
+
     let correct = 0;
     const total = questions.length;
     const questionResults: QuestionResult[] = [];
@@ -103,28 +132,12 @@ export function computeResult(
         continue;
       }
 
-      let correctOptionId = null;
-      if (q.questionType === "multiple_choice") {
-        const opts = db
-          .select()
-          .from(quizOptions)
-          .where(eq(quizOptions.questionId, q.id))
-          .all();
-        const correctOpt = opts.find((o) => o.isCorrect === true);
-        correctOptionId = correctOpt ? correctOpt.id : null;
-      } else if (q.questionType === "true_false") {
-        const correctOpt = db
-          .select()
-          .from(quizOptions)
-          .where(
-            and(
-              eq(quizOptions.questionId, q.id),
-              eq(quizOptions.isCorrect, true)
-            )
-          )
-          .get();
-        correctOptionId = correctOpt ? correctOpt.id : null;
-      }
+      const scored =
+        q.questionType === QuestionType.MultipleChoice ||
+        q.questionType === QuestionType.TrueFalse;
+      const correctOptionId = scored
+        ? (correctOptions.find((o) => o.questionId === q.id)?.id ?? null)
+        : null;
 
       const isCorrect = selected === correctOptionId;
       if (isCorrect) correct++;
@@ -141,28 +154,26 @@ export function computeResult(
     const passed = scoreValue > 0.7;
     const grade = calculateGrade(scoreValue);
 
-    const attempt = db
-      .insert(quizAttempts)
-      .values({
-        userId,
-        quizId,
-        score: scoreValue,
-        passed,
-      })
-      .returning()
-      .get();
-
-    for (const result of questionResults) {
-      if (result.selectedOptionId !== null) {
-        db.insert(quizAnswers)
-          .values({
-            attemptId: attempt.id,
-            questionId: result.questionId,
-            selectedOptionId: result.selectedOptionId,
-          })
-          .run();
+    // The attempt and its answers land together or not at all.
+    const attempt = db.transaction((tx) => {
+      const inserted = tx
+        .insert(quizAttempts)
+        .values({ userId, quizId, score: scoreValue, passed })
+        .returning()
+        .get();
+      for (const result of questionResults) {
+        if (result.selectedOptionId !== null) {
+          tx.insert(quizAnswers)
+            .values({
+              attemptId: inserted.id,
+              questionId: result.questionId,
+              selectedOptionId: result.selectedOptionId,
+            })
+            .run();
+        }
       }
-    }
+      return inserted;
+    });
 
     return {
       attemptId: attempt.id,
