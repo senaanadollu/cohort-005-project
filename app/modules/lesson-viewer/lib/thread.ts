@@ -1,7 +1,6 @@
 import { renderComment } from "~/lib/comment-markdown.server";
 import { markdown, type Markdown } from "~/lib/text";
-import { type RenderedComment } from "~/components/comment-thread";
-import { db } from "~/db";
+import type { Db } from "./deps";
 import { comments, users, UserRole } from "~/db/schema";
 import { asc, eq } from "drizzle-orm";
 import { getCourseForLesson } from "./course";
@@ -24,12 +23,12 @@ export type ThreadComment = {
   replies: ThreadComment[];
 };
 
-export function getCommentById(commentId: number) {
+export function getCommentById(db: Db, commentId: number) {
   return db.select().from(comments).where(eq(comments.id, commentId)).get();
 }
 
-export function getLessonThread(lessonId: number): ThreadComment[] {
-  const course = getCourseForLesson(lessonId);
+export function getLessonThread(db: Db, lessonId: number): ThreadComment[] {
+  const course = getCourseForLesson(db, lessonId);
   if (!course) return [];
 
   const rows = db
@@ -88,6 +87,23 @@ export function getLessonThread(lessonId: number): ThreadComment[] {
   // A deleted question with no replies left has nothing worth showing.
   return topLevel.filter((c) => !c.deleted || c.replies.length > 0);
 }
+
+/**
+ * A comment as the page shows it. Bodies arrive pre-rendered from the server,
+ * because comments are untrusted markdown and the sanitising renderer is
+ * server-only.
+ */
+export type RenderedComment = {
+  id: number;
+  /** Raw markdown — only used to populate the edit box. */
+  body: string;
+  bodyHtml: string;
+  createdAt: string;
+  editedAt: string | null;
+  deleted: boolean;
+  author: CommentAuthor;
+  replies: RenderedComment[];
+};
 
 /**
  * Renders every comment body to sanitised HTML, preserving the reply nesting.

@@ -1,10 +1,6 @@
-import {
-  coursePermissions,
-  type DenialReason,
-} from "~/modules/permissions/course-permissions.server";
+import { type DenialReason } from "~/modules/permissions/course-permissions.server";
 import { isBookmarked } from "~/lib/bookmarks.server";
 import { getNote } from "~/lib/notes.server";
-import { db } from "~/db";
 import { renderMarkdown } from "~/lib/markdown.server";
 import { data } from "react-router";
 import {
@@ -29,14 +25,16 @@ import {
   getBestAttempt,
 } from "./quiz";
 import { getLessonThread, renderThread } from "./thread";
+import type { LessonViewerDeps } from "./deps";
 
 export async function loadLessonPage(
+  { db, permissions }: LessonViewerDeps,
   request: Request,
   params: { slug: string; lessonId: string }
 ) {
   // Not found covers an unknown course, a malformed lesson id, and a lesson
   // from another course.
-  const decisions = await coursePermissions.getCourseDecisions(
+  const decisions = await permissions.getCourseDecisions(
     request,
     lessonRef(params)
   );
@@ -48,9 +46,9 @@ export async function loadLessonPage(
   const currentUserId = person?.id ?? null;
   const lessonId = lessonIdOf(params);
 
-  const courseWithDetails = getCourseWithDetails(course.id);
-  const lesson = getLessonById(lessonId);
-  const mod = lesson ? getModuleById(lesson.moduleId) : undefined;
+  const courseWithDetails = getCourseWithDetails(db, course.id);
+  const lesson = getLessonById(db, lessonId);
+  const mod = lesson ? getModuleById(db, lesson.moduleId) : undefined;
   if (!courseWithDetails || !lesson || !mod) {
     throw data("Lesson not found", { status: 404 });
   }
@@ -94,11 +92,12 @@ export async function loadLessonPage(
     // Progress is recorded only for people who can take the course, so a
     // Student under a Country Lock gets none.
     if (take.allowed) {
-      markLessonInProgress(currentUserId, lessonId);
-      const progress = getLessonProgress(currentUserId, lessonId);
+      markLessonInProgress(db, currentUserId, lessonId);
+      const progress = getLessonProgress(db, currentUserId, lessonId);
       lessonStatus = progress?.status ?? null;
 
       const progressRecords = getLessonProgressForCourse(
+        db,
         currentUserId,
         course.id
       );
@@ -107,12 +106,12 @@ export async function loadLessonPage(
       }
 
       if (lesson.videoUrl) {
-        lastWatchPosition = getLastWatchPosition(currentUserId, lessonId);
+        lastWatchPosition = getLastWatchPosition(db, currentUserId, lessonId);
         const videoDurationSeconds = (lesson.durationMinutes ?? 0) * 60;
         if (videoDurationSeconds > 0) {
           watchProgress = calculateWatchProgress(
-            currentUserId,
-            lessonId,
+            db,
+            { userId: currentUserId, lessonId },
             videoDurationSeconds
           );
         }
@@ -122,8 +121,8 @@ export async function loadLessonPage(
 
   // Everything from here on is behind the can-view-content bar above:
   // comments, Bookmarks and Notes are confidential to the course.
-  const instructor = getUserById(course.instructorId);
-  const comments = await renderThread(getLessonThread(lessonId));
+  const instructor = getUserById(db, course.instructorId);
+  const comments = await renderThread(getLessonThread(db, lessonId));
 
   const bookmarked = currentUserId
     ? isBookmarked(db, currentUserId, lessonId)
@@ -140,7 +139,7 @@ export async function loadLessonPage(
   const nextLesson =
     currentIndex < allLessons.length - 1 ? allLessons[currentIndex + 1] : null;
 
-  const quizRecord = getQuizByLessonId(lessonId);
+  const quizRecord = getQuizByLessonId(db, lessonId);
   let quiz: {
     id: number;
     title: string;
@@ -156,7 +155,7 @@ export async function loadLessonPage(
   let bestAttempt: { score: number; passed: boolean } | null = null;
 
   if (quizRecord) {
-    const quizData = getQuizWithQuestions(quizRecord.id);
+    const quizData = getQuizWithQuestions(db, quizRecord.id);
     if (quizData) {
       // Strip isCorrect from options so answers aren't leaked to the client
       quiz = {
@@ -177,7 +176,7 @@ export async function loadLessonPage(
     }
 
     if (currentUserId) {
-      const best = getBestAttempt(currentUserId, quizRecord.id);
+      const best = getBestAttempt(db, currentUserId, quizRecord.id);
       if (best) {
         bestAttempt = { score: best.score, passed: best.passed };
       }

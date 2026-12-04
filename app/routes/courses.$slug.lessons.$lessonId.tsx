@@ -1,6 +1,6 @@
 import { Link, isRouteErrorResponse } from "react-router";
 import type { Route } from "./+types/courses.$slug.lessons.$lessonId";
-import { lessonAction, lessonPage } from "~/modules/lesson-viewer/index.server";
+import { lessonViewer } from "~/modules/lesson-viewer/index.server";
 import { FullLesson } from "~/components/lesson/full-lesson";
 import { LockedLesson } from "~/components/lesson/locked-lesson";
 import { Button } from "~/components/ui/button";
@@ -13,11 +13,11 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  return lessonPage(request, params);
+  return lessonViewer.page(request, params);
 }
 
 export async function action({ params, request }: Route.ActionArgs) {
-  return lessonAction(request, params, new Date());
+  return lessonViewer.act(request, params, new Date());
 }
 
 export default function LessonViewer({ loaderData }: Route.ComponentProps) {

@@ -1,21 +1,19 @@
 import { parseFormData } from "~/lib/validation";
-import { coursePermissions } from "~/modules/permissions/course-permissions.server";
 import {
   createComment,
   deleteComment,
   editComment,
 } from "~/lib/comments.server";
-import { defaultNotifications } from "~/lib/notifications.server";
 import { toggleBookmark } from "~/lib/bookmarks.server";
 import { saveNote } from "~/lib/notes.server";
 import { MAX_NOTE_LENGTH } from "~/lib/notes";
-import { db } from "~/db";
 import { data } from "react-router";
 import { z } from "zod";
 import { lessonRef, lessonIdOf, INTENT_CAPABILITY } from "./course";
 import { markLessonComplete } from "./progress";
 import { computeResult, getQuizById } from "./quiz";
 import { getCommentById } from "./thread";
+import type { LessonViewerDeps } from "./deps";
 
 const createCommentSchema = z.object({
   intent: z.literal("create-comment"),
@@ -65,10 +63,16 @@ const deleteCommentSchema = z.object({
   commentId: z.coerce.number().int(),
 });
 
+/** One posted intent: the request, its route params and the clock. */
+export type LessonActionCall = {
+  request: Request;
+  params: { slug: string; lessonId: string };
+  now: Date;
+};
+
 export async function runLessonAction(
-  request: Request,
-  params: { slug: string; lessonId: string },
-  now: Date
+  { db, permissions, notifications }: LessonViewerDeps,
+  { request, params, now }: LessonActionCall
 ) {
   const formData = await request.formData();
   const intent = formData.get("intent");
@@ -82,7 +86,7 @@ export async function runLessonAction(
     throw data("Invalid action", { status: 400 });
   }
   const ref = lessonRef(params);
-  const { person } = await coursePermissions.requireCapability(
+  const { person } = await permissions.requireCapability(
     request,
     capability,
     ref
@@ -108,7 +112,7 @@ export async function runLessonAction(
           parsed.data.parentId ?? null,
           parsed.data.body,
           now,
-          await defaultNotifications()
+          await notifications()
         );
         if (!created.ok) return created;
         return { ok: true };
@@ -121,7 +125,7 @@ export async function runLessonAction(
         }
         // Scope the id to this lesson so a comment elsewhere can't be reached
         // by posting its id to this route.
-        const existing = getCommentById(parsed.data.commentId);
+        const existing = getCommentById(db, parsed.data.commentId);
         if (!existing || existing.lessonId !== lessonId) {
           throw data("Comment not found", { status: 404 });
         }
@@ -140,13 +144,13 @@ export async function runLessonAction(
       if (!parsed.success) {
         return { ok: false, error: "Could not delete that comment." };
       }
-      const existing = getCommentById(parsed.data.commentId);
+      const existing = getCommentById(db, parsed.data.commentId);
       if (!existing || existing.lessonId !== lessonId) {
         throw data("Comment not found", { status: 404 });
       }
       // Anyone who can view may delete their own posts; moderating someone
       // else's takes the manage capability.
-      const decisions = coursePermissions.decide(person, ref);
+      const decisions = permissions.decide(person, ref);
       const canModerate = decisions.found && decisions.manage.allowed;
       const deleted = await deleteComment(
         db,
@@ -154,7 +158,7 @@ export async function runLessonAction(
         currentUserId,
         canModerate,
         now,
-        await defaultNotifications()
+        await notifications()
       );
       if (!deleted.ok) return deleted;
       return { ok: true };
@@ -184,7 +188,7 @@ export async function runLessonAction(
   }
 
   if (intent === "mark-complete") {
-    markLessonComplete(currentUserId, lessonId, now);
+    markLessonComplete(db, { userId: currentUserId, lessonId }, now);
     return { success: true };
   }
 
@@ -196,14 +200,18 @@ export async function runLessonAction(
     const { quizId } = parsed.data;
     // Scope the quiz to this lesson so a quiz elsewhere can't be reached by
     // posting its id to this route.
-    const quiz = getQuizById(quizId);
+    const quiz = getQuizById(db, quizId);
     if (!quiz || quiz.lessonId !== lessonId) {
       throw data("Quiz not found", { status: 404 });
     }
 
     const selectedAnswers = parseQuizAnswers(formData);
 
-    const result = computeResult(currentUserId, quizId, selectedAnswers);
+    const result = computeResult(
+      db,
+      { userId: currentUserId, quizId },
+      selectedAnswers
+    );
     if (!result) {
       throw data("Failed to score quiz", { status: 500 });
     }
