@@ -7,10 +7,33 @@ built for exactly this — one command per action, an answer on stdout.
 
 ## Once, per machine
 
+The factory workflows install it before the agent starts. On your own machine:
+
 ```bash
 npm install -g agent-browser
 agent-browser install
 ```
+
+## Signing in
+
+The app has no login. `POST /api/switch-user` sets the session to a seeded
+user, from any page of the app:
+
+```bash
+agent-browser open http://localhost:5173/
+agent-browser eval 'fetch("/api/switch-user", {method: "POST", body: new URLSearchParams({userId: "5"})}).then((r) => r.status)'
+```
+
+| `userId` | Seeded user | Role       | Use it for                  |
+| -------- | ----------- | ---------- | --------------------------- |
+| 1        | Alex Rivera | admin      | `/admin/*`                  |
+| 2        | Sarah Chen  | instructor | `/instructor/*`             |
+| 5        | Emma Wilson | student    | enrolled in courses 1 and 2 |
+
+A lesson page: `/courses/introduction-to-typescript/lessons/1`. Lesson 3 of
+that course has a quiz. Emma sees the locked view on a course she has not
+bought, such as `/courses/design-systems-with-tailwind`. For any other row,
+ask the database: `sqlite3 data.db "select id, name, role from users"`.
 
 ## Asking your own question
 

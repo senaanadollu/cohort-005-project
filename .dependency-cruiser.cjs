@@ -9,7 +9,8 @@
 // points (index.ts, client.ts, server.ts, …); prefer that over one giant
 // barrel index.
 //
-// The only thing you should ever need to edit here is PACKAGES_ROOT.
+// The only things you should ever need to edit here are PACKAGES_ROOT and
+// MODULE_OWNED_ROUTES.
 
 /** Where packages live. One immediate child dir per package (flat, no nesting). */
 const PACKAGES_ROOT = "app/modules";
@@ -22,6 +23,12 @@ const R = PACKAGES_ROOT;
  * they stay importable from outside.
  */
 const PACKAGE_INTERNALS = `^${R}/[^/]+/[^/]+/`;
+
+/**
+ * Routes whose data a module owns. Each one asks its module and may not
+ * import the database. Add a route here when a module takes over its data.
+ */
+const MODULE_OWNED_ROUTES = ["^app/routes/instructor\\.analytics\\.tsx$"];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -87,12 +94,20 @@ module.exports = {
     // },
 
     {
-      name: "instructor-analytics-route-no-db",
+      name: "module-owned-route-no-db",
       comment:
-        "The instructor analytics route gets its data from the instructor-analytics module, never by querying the database itself.",
+        "A route whose data a module owns gets it from that module, never by querying the database itself. Add the route to MODULE_OWNED_ROUTES when a module takes over its data.",
       severity: "error",
-      from: { path: "^app/routes/instructor\\.analytics\\.tsx$" },
+      from: { path: MODULE_OWNED_ROUTES },
       to: { path: ["^app/db/", "^node_modules/(drizzle-orm|better-sqlite3)/"] },
+    },
+    {
+      name: "server-code-no-components",
+      comment:
+        "Server code (a module, or any .server file) holds behaviour and runs on the server or in a test, so it may not import a UI component. Pass its data to the component from the route instead.",
+      severity: "error",
+      from: { path: [`^${R}/`, "\\.server\\.tsx?$"] },
+      to: { path: "^app/components/" },
     },
     {
       name: "components-no-db-connection",

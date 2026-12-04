@@ -40,6 +40,14 @@ Skip all preambles and keep prose brief. Use the user's domain language from `GL
 
 Pick the smallest view that makes the key point clear.
 
+Lead with what the PR now enforces. A new check, lint rule, hook or coding standard changes what gets rejected after merge, so it goes first, in its own table:
+
+| Rule                           | Check                           | Runs in             |
+| ------------------------------ | ------------------------------- | ------------------- |
+| <what the code must now do>    | <rule id or script, and its file> | <command or hook> |
+
+Every other change follows, in the view that fits it:
+
 - Show logic or an algorithm as pseudocode:
 
 ```text

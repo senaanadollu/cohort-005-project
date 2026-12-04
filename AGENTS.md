@@ -13,6 +13,8 @@ Or run the first three with `npm run check`.
 
 Modules are deep modules: see [app/modules/README.md](./app/modules/README.md) before adding or importing one.
 
+The pre-commit hook rejects any touched file over 5,000 tokens. Touching an oversized file means splitting it in the same change.
+
 ### About agent-browser
 
 agent-browser lets you drive a real browser through the app from the
