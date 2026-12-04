@@ -1,4 +1,4 @@
-import type { LessonPageData as LessonLoaderData } from "~/modules/lesson-viewer/types";
+import type { LessonPageData } from "~/modules/lesson-viewer/types";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
@@ -10,7 +10,7 @@ import { LessonBreadcrumb } from "./lesson-breadcrumb";
 export function LockedLesson({
   data: { course, curriculum, module: mod, lesson, enrolled, lockedReason },
 }: {
-  data: Extract<LessonLoaderData, { view: "locked" }>;
+  data: Extract<LessonPageData, { view: "locked" }>;
 }) {
   const purchasePath = `/courses/${course.slug}/purchase`;
 

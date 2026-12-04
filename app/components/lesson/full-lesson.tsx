@@ -1,4 +1,4 @@
-import type { LessonPageData as LessonLoaderData } from "~/modules/lesson-viewer/types";
+import type { LessonPageData } from "~/modules/lesson-viewer/types";
 import { useEffect } from "react";
 import { Link, useFetcher, useNavigate } from "react-router";
 import { LessonNote } from "~/components/lesson-note";
@@ -25,7 +25,7 @@ import { useAutoplay } from "./use-autoplay";
 export function FullLesson({
   data,
 }: {
-  data: Extract<LessonLoaderData, { view: "full" }>;
+  data: Extract<LessonPageData, { view: "full" }>;
 }) {
   const {
     course,
@@ -63,7 +63,6 @@ export function FullLesson({
   const isCompleted =
     lessonStatus === LessonProgressStatus.Completed || justCompleted;
 
-  // Navigate to next lesson after marking complete
   useEffect(() => {
     if (justCompleted && nextLesson) {
       navigate(`/courses/${course.slug}/lessons/${nextLesson.id}`);
