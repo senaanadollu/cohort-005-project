@@ -10,13 +10,11 @@ import { toggleBookmark } from "~/lib/bookmarks.server";
 import { saveNote } from "~/lib/notes.server";
 import { MAX_NOTE_LENGTH } from "~/lib/notes";
 import { db } from "~/db";
-import { quizzes } from "~/db/schema";
-import { eq } from "drizzle-orm";
 import { data } from "react-router";
 import { z } from "zod";
 import { lessonRef, INTENT_CAPABILITY } from "./course";
 import { markLessonComplete } from "./progress";
-import { computeResult } from "./quiz";
+import { computeResult, getQuizById } from "./quiz";
 import { getCommentById } from "./thread";
 
 const createCommentSchema = z.object({
@@ -41,6 +39,26 @@ const saveNoteSchema = z.object({
       `Your note is over ${MAX_NOTE_LENGTH.toLocaleString("en")} characters, so it was not saved.`
     ),
 });
+
+const submitQuizSchema = z.object({
+  quizId: z.coerce.number().int().positive(),
+});
+
+const answerIdSchema = z.coerce.number().int().positive();
+
+/** Answers arrive as fields named `question-{questionId}` holding an optionId. */
+function parseQuizAnswers(formData: FormData) {
+  const selectedAnswers: Record<number, number> = {};
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith("question-")) continue;
+    const questionId = answerIdSchema.safeParse(key.slice("question-".length));
+    const optionId = answerIdSchema.safeParse(value);
+    if (questionId.success && optionId.success) {
+      selectedAnswers[questionId.data] = optionId.data;
+    }
+  }
+  return selectedAnswers;
+}
 
 const deleteCommentSchema = z.object({
   intent: z.literal("delete-comment"),
@@ -171,28 +189,19 @@ export async function runLessonAction(
   }
 
   if (intent === "submit-quiz") {
-    const quizId = Number(formData.get("quizId"));
-    if (isNaN(quizId)) {
+    const parsed = parseFormData(formData, submitQuizSchema);
+    if (!parsed.success) {
       throw data("Invalid quiz ID", { status: 400 });
     }
+    const { quizId } = parsed.data;
     // Scope the quiz to this lesson so a quiz elsewhere can't be reached by
     // posting its id to this route.
-    const quiz = db.select().from(quizzes).where(eq(quizzes.id, quizId)).get();
+    const quiz = getQuizById(quizId);
     if (!quiz || quiz.lessonId !== lessonId) {
       throw data("Quiz not found", { status: 404 });
     }
 
-    // Collect answers: form fields named "question-{questionId}" with value = optionId
-    const selectedAnswers: Record<number, number> = {};
-    for (const [key, value] of formData.entries()) {
-      if (key.startsWith("question-")) {
-        const questionId = Number(key.replace("question-", ""));
-        const optionId = Number(value);
-        if (!isNaN(questionId) && !isNaN(optionId)) {
-          selectedAnswers[questionId] = optionId;
-        }
-      }
-    }
+    const selectedAnswers = parseQuizAnswers(formData);
 
     const result = computeResult(currentUserId, quizId, selectedAnswers);
     if (!result) {
