@@ -33,7 +33,8 @@ does not import `~/db` or `drizzle-orm` itself. The instructor analytics
 route gets everything from `instructorAnalytics`. A query in the loader
 splits the feature's rules across two files, and the module's tests stop
 covering what the page shows. `npm run lint:boundaries` enforces this for the
-instructor analytics route only; apply it to every other module by hand. See
+routes in `MODULE_OWNED_ROUTES` (`.dependency-cruiser.cjs`). When a change
+gives a module a route's data, add the route to that list. See
 [app/modules/README.md](./app/modules/README.md).
 
 ## Arrange tests through the module under test
@@ -44,7 +45,10 @@ change to how the module stores its data leaves its tests alone.
 
 ## Keep files under 5000 tokens
 
-Keep every file under 5000 tokens.
+Keep every file under 5000 tokens. The pre-commit hook rejects any touched
+file over the limit, so a split the token check forced is in scope for any
+ticket. Confirm that no behaviour changed, and review the split as part of the
+change rather than as scope creep.
 
 ## Wrap related writes in a transaction
 
@@ -107,9 +111,24 @@ const [items, setItems] = useState(rows);
 const count = items.length;
 ```
 
-## A comment explains why
+## Key a controlled field by the entity it edits
 
-Name and extract until a comment is unnecessary. A comment earns its place
-only for a _why_ the code cannot express: a constraint, a decision, a link to
-the ADR behind it. A comment that restates _what_ the code does goes stale the
-first time the code changes.
+A controlled input that edits one row takes that row's id as its `key`, as in
+`<LessonNote key={lesson.id} />`. React then resets the field when the entity
+changes. Without the key, the draft typed for lesson A is still in the box on
+lesson B, and saving it overwrites lesson B's note.
+
+## Client and server share one normalization
+
+The client and the server judge an input with the same function: one place
+that trims it, measures it and applies the limit. A note the server trimmed
+but the client compared untrimmed showed "Unsaved changes" forever.
+
+## Decisions live in ADRs, not comments
+
+Name and extract until a comment is unnecessary. A comment stays only for a
+technical constraint the code cannot express. A product decision or a design
+rationale goes in an ADR under `docs/adr/`, where it has a date and can be
+superseded. Delete a comment that records one, or that restates _what_ the
+code does, and name each deleted decision in the verdict so a person can give
+it an ADR.

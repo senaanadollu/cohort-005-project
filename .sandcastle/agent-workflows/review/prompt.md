@@ -7,26 +7,33 @@ Review it with the code-review skill, .agents/skills/code-review/SKILL.md:
 - spec: /tmp/review-spec.md
 - standards: CODING_STANDARDS.md
 
-Leave the human reviewer as little as possible. Fix every finding you can on
-`{{BRANCH}}`, and commit each fix through the pre-commit hook. The workflow
-pushes your commits. Leave `.github/` untouched.
+Be a radical reviewer: the human reviewer should find the work already done.
+Fix every finding on `{{BRANCH}}`, the large ones included. A module with no
+tests gets its seam and its tests. An oversized function gets split. A shallow
+or misplaced module gets reshaped. Commit each fix through the pre-commit
+hook. The workflow pushes your commits. Leave `.github/` untouched.
 
-Every finding you leave unfixed becomes an inline comment on its file and
-line. You will be asked for them as structured output.
+Leave a finding only when its fix is a decision that belongs to a person: a
+product call, or a change to what the ticket asked for. Each finding you leave
+is written once, as an inline comment on a line inside the diff; a finding
+with no line of its own goes on the nearest changed line. You will be asked
+for them as structured output.
 
-Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
+Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md.
+The verdict is a summary of what you fixed:
 
     ## Standards: PASS | CHANGES REQUESTED
-    One line of reasoning, then the findings, worst first: each one fixed
-    (its commit) or left (its file and line), citing the rule by heading.
+    One line of reasoning, then each fix, worst first: the rule by heading,
+    what changed, its commit.
 
     ## Spec: PASS | CHANGES REQUESTED
-    One line of reasoning, then the findings, fixed or left.
+    One line of reasoning, then each fix and its commit.
 
     ## Rules this review wanted and could not find
     Anything you wanted to fail the change for that no standard covers.
     The retro reads this list.
 
-When the change shows in the UI, save screenshots as PNGs in /tmp/evidence/.
-Reference each in the verdict by its absolute path, e.g.
-`![after](/tmp/evidence/after.png)`. The workflow uploads them.
+When the change shows in the UI, check the pull request's after-state in the
+browser, and screenshot what your own fixes change. Save each screenshot as a
+PNG in /tmp/evidence/ and reference it in the verdict by its absolute path,
+e.g. `![after](/tmp/evidence/after.png)`. The workflow uploads them.
