@@ -109,9 +109,9 @@ function Stat({
       <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
         <Icon className="size-5 text-primary" />
       </div>
-      <div>
-        <dd className="text-2xl font-bold leading-none">{value}</dd>
+      <div className="flex flex-col-reverse">
         <dt className="mt-1 text-sm text-muted-foreground">{label}</dt>
+        <dd className="text-2xl font-bold leading-none">{value}</dd>
       </div>
     </div>
   );
