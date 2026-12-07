@@ -91,12 +91,16 @@ function getCatalogueStats(db: Db): CatalogueStats {
     .from(categories)
     .get();
 
+  // An aggregate with no GROUP BY always returns one row, so these guards
+  // only satisfy the `.get()` type and no test can reach them.
+  // Stryker disable OptionalChaining
   return {
     courses: published?.courses ?? 0,
     lessons: publishedLessons?.lessons ?? 0,
     instructors: published?.instructors ?? 0,
     categories: allCategories?.categories ?? 0,
   };
+  // Stryker restore OptionalChaining
 }
 
 export function getLandingPage(db: Db): LandingPage {
