@@ -28,7 +28,10 @@ const PACKAGE_INTERNALS = `^${R}/[^/]+/[^/]+/`;
  * Routes whose data a module owns. Each one asks its module and may not
  * import the database. Add a route here when a module takes over its data.
  */
-const MODULE_OWNED_ROUTES = ["^app/routes/instructor\\.analytics\\.tsx$"];
+const MODULE_OWNED_ROUTES = [
+  "^app/routes/instructor\\.analytics\\.tsx$",
+  "^app/routes/home\\.tsx$",
+];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
