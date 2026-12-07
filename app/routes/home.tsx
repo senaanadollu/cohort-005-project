@@ -7,20 +7,8 @@ import { DevUI } from "~/components/dev-ui";
 import { FeaturedCourses } from "~/components/landing/featured-courses";
 import { LandingFooter } from "~/components/landing/landing-footer";
 import { LandingHero } from "~/components/landing/landing-hero";
-import { getCurrentUserId, getDevCountry } from "~/lib/session";
-import { getCountryTierInfo, COUNTRIES } from "~/lib/ppp";
-import { eq } from "drizzle-orm";
-import { db } from "~/db";
-import { users } from "~/db/schema";
+import { devPanel } from "~/modules/dev-panel/index.server";
 import { landingPage } from "~/modules/landing-page/index.server";
-
-function getAllUsers() {
-  return db.select().from(users).all();
-}
-
-function getUserById(id: number) {
-  return db.select().from(users).where(eq(users.id, id)).get();
-}
 
 export function meta() {
   return [
@@ -34,24 +22,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { featuredCourses, stats } = landingPage.get();
-  const users = getAllUsers();
-  const currentUserId = await getCurrentUserId(request);
-  const currentUser = currentUserId ? getUserById(currentUserId) : null;
-  const devCountry = await getDevCountry(request);
-  const countryTierInfo = getCountryTierInfo(devCountry);
-
-  return {
-    featuredCourses,
-    stats,
-    users: users.map((u) => ({ id: u.id, name: u.name, role: u.role })),
-    currentUser: currentUser
-      ? { id: currentUser.id, name: currentUser.name, role: currentUser.role }
-      : null,
-    devCountry,
-    countryTierInfo,
-    countries: COUNTRIES,
-  };
+  return { ...landingPage.get(), ...(await devPanel.load(request)) };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
